@@ -1,47 +1,1895 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="color-scheme" content="light dark">
-  <title>Activity</title>
-  <meta name="description" content="Log anything you want to track. See trends by day, week, month, and year. Your data stays in this browser.">
-  <meta name="theme-color" content="#f2f2f7">
-  <meta name="application-name" content="Activity">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Activity">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="format-detection" content="telephone=no">
-  <script>
-    (function () {
-      var mode = 'system';
-      try { mode = localStorage.getItem('activity-tracker.appearance') || 'system'; } catch (e) {}
-      var dark = false;
-      try {
-        dark = mode === 'dark' || (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      } catch (e2) {}
-      var root = document.documentElement;
-      root.setAttribute('data-theme', dark ? 'dark' : 'light');
-      root.setAttribute('data-mode', mode === 'light' || mode === 'dark' ? mode : 'system');
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', dark ? '#000000' : '#f2f2f7');
-    })();
-  </script>
-  <link rel="stylesheet" href="styles.css">
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
-  <link rel="apple-touch-icon-precomposed" href="apple-touch-icon.png">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Track — Activity & Trends</title>
+  <style>
+    :root {
+      --bg-primary: #F2F2F7;
+      --bg-secondary: #FFFFFF;
+      --bg-tertiary: #E5E5EA;
+      --bg-elevated: rgba(255, 255, 255, 0.82);
+      --text-primary: #000000;
+      --text-secondary: #6E6E73;
+      --text-tertiary: #8E8E93;
+      --separator: rgba(60, 60, 67, 0.14);
+      --accent: #007AFF;
+      --accent-soft: rgba(0, 122, 255, 0.12);
+      --green: #34C759;
+      --orange: #FF9500;
+      --red: #FF3B30;
+      --purple: #AF52DE;
+      --pink: #FF2D55;
+      --teal: #5AC8FA;
+      --indigo: #5856D6;
+      --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
+      --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.22);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body.dark {
+      --bg-primary: #000000;
+      --bg-secondary: #1C1C1E;
+      --bg-tertiary: #2C2C2E;
+      --bg-elevated: rgba(28, 28, 30, 0.84);
+      --text-primary: #FFFFFF;
+      --text-secondary: #98989D;
+      --text-tertiary: #636366;
+      --separator: rgba(84, 84, 88, 0.45);
+      --accent: #0A84FF;
+      --accent-soft: rgba(10, 132, 255, 0.18);
+      --green: #30D158;
+      --orange: #FF9F0A;
+      --red: #FF453A;
+      --purple: #BF5AF2;
+      --pink: #FF375F;
+      --teal: #64D2FF;
+      --indigo: #5E5CE6;
+      --shadow-card: 0 2px 14px rgba(0, 0, 0, 0.35);
+      --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.45;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Navigation Bar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-elevated);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 0.5px solid var(--separator);
+    }
+
+    .nav-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(145deg, var(--accent), #5856D6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 17px;
+      box-shadow: 0 3px 10px rgba(0, 122, 255, 0.28);
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px 15px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.96);
+    }
+
+    .btn-icon {
+      appearance: none;
+      border: none;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-icon:active {
+      transform: scale(0.94);
+    }
+
+    /* Dropdown Menu */
+    .dropdown-menu {
+      position: absolute;
+      top: 44px;
+      right: 0;
+      min-width: 210px;
+      background: var(--bg-secondary);
+      border: 0.5px solid var(--separator);
+      border-radius: 14px;
+      box-shadow: var(--shadow-modal);
+      padding: 6px;
+      display: none;
+      z-index: 60;
+    }
+
+    .dropdown-menu.open {
+      display: block;
+      animation: popIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .dropdown-item {
+      width: 100%;
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 14px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .dropdown-item:hover {
+      background: var(--bg-tertiary);
+    }
+
+    .dropdown-item.danger {
+      color: var(--red);
+    }
+
+    .dropdown-sep {
+      height: 0.5px;
+      background: var(--separator);
+      margin: 4px 8px;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 22px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 12px;
+    }
+
+    .section-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .section-subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* Cards & Surfaces */
+    .card {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 20px;
+      border: 0.5px solid var(--separator);
+    }
+
+    /* Activities Grid */
+    .activities-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(285px, 1fr));
+      gap: 14px;
+    }
+
+    .activity-card {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+      border: 0.5px solid var(--separator);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .activity-card:hover {
+      transform: translateY(-1px);
+    }
+
+    .act-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .act-identity {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .act-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .act-meta {
+      min-width: 0;
+    }
+
+    .act-name {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .act-type-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .act-edit-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+
+    .act-edit-btn:hover {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+
+    .act-stats {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .act-today-val {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .act-today-unit {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-left: 3px;
+    }
+
+    .act-total-pill {
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: var(--bg-primary);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: var(--bg-tertiary);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: -4px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .act-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .quick-btn {
+      flex: 1;
+      appearance: none;
+      border: none;
+      border-radius: 11px;
+      padding: 9px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .quick-btn:active {
+      transform: scale(0.96);
+    }
+
+    .custom-log-btn {
+      appearance: none;
+      border: none;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .custom-log-btn:hover {
+      background: var(--bg-tertiary);
+    }
+
+    /* Segmented Control (Apple style) */
+    .segmented-control {
+      display: inline-flex;
+      background: var(--bg-tertiary);
+      padding: 3px;
+      border-radius: 11px;
+      position: relative;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 8.5px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Filter Pills */
+    .filter-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 16px;
+      scrollbar-width: none;
+    }
+
+    .filter-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-pill {
+      appearance: none;
+      border: 0.5px solid var(--separator);
+      background: var(--bg-primary);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .filter-pill.active {
+      background: var(--text-primary);
+      color: var(--bg-secondary);
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    /* Trend KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-box {
+      background: var(--bg-primary);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .kpi-val {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      margin-top: 2px;
+    }
+
+    /* Interactive Chart */
+    .chart-wrapper {
+      position: relative;
+      padding-top: 12px;
+    }
+
+    .chart-header-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      min-height: 22px;
+    }
+
+    .chart-caption {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .chart-hover-readout {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-area {
+      height: 210px;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 18px 6px 4px;
+      border-bottom: 0.5px solid var(--separator);
+      position: relative;
+    }
+
+    .bar-col {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .bar-val-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+      opacity: 0;
+      transform: translateY(3px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .bar-col:hover .bar-val-tag,
+    .bar-col.highlight .bar-val-tag {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .bar-fill {
+      width: 100%;
+      max-width: 34px;
+      min-height: 4px;
+      border-radius: 7px 7px 3px 3px;
+      transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+    }
+
+    .bar-col:hover .bar-fill {
+      filter: brightness(1.08);
+    }
+
+    .chart-labels {
+      display: flex;
+      gap: 8px;
+      padding: 8px 6px 0;
+    }
+
+    .bar-label {
+      flex: 1;
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bar-label.today {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Recent History List */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .history-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 4px;
+      border-bottom: 0.5px solid var(--separator);
+      gap: 12px;
+    }
+
+    .history-row:last-child {
+      border-bottom: none;
+    }
+
+    .hist-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .hist-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .hist-info {
+      min-width: 0;
+    }
+
+    .hist-title {
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hist-note {
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hist-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .hist-amount {
+      text-align: right;
+    }
+
+    .hist-val {
+      font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hist-time {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .del-log-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      font-size: 16px;
+      padding: 6px;
+      border-radius: 8px;
+    }
+
+    .del-log-btn:hover {
+      color: var(--red);
+      background: rgba(255, 59, 48, 0.1);
+    }
+
+    /* Modals (Apple Sheet style) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.18s ease;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-secondary);
+      border-radius: 24px;
+      box-shadow: var(--shadow-modal);
+      border: 0.5px solid var(--separator);
+      overflow: hidden;
+      animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 0.5px solid var(--separator);
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    .modal-cancel {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .modal-save {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: 78vh;
+      overflow-y: auto;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .form-input {
+      width: 100%;
+      appearance: none;
+      border: 1px solid var(--separator);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 16px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .form-input:focus {
+      border-color: var(--accent);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* Emoji & Color Pickers */
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+    }
+
+    .emoji-opt {
+      appearance: none;
+      border: 1.5px solid transparent;
+      background: var(--bg-primary);
+      border-radius: 10px;
+      height: 38px;
+      font-size: 19px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .emoji-opt.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .color-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .color-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 2.5px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .color-swatch.selected {
+      transform: scale(1.14);
+      box-shadow: 0 0 0 2px var(--bg-secondary), 0 0 0 4px var(--text-primary);
+    }
+
+    .type-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-primary);
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+
+    .type-opt {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 9px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .type-opt.active {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .delete-activity-btn {
+      width: 100%;
+      appearance: none;
+      border: none;
+      background: rgba(255, 59, 48, 0.12);
+      color: var(--red);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--text-primary);
+      color: var(--bg-secondary);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      z-index: 200;
+      opacity: 0;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-secondary);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(22px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.94); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @media (max-width: 680px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .chart-area {
+        gap: 4px;
+      }
+    }
+  </style>
 </head>
 <body>
-  <div id="app"></div>
-  <div id="sheet-root"></div>
-  <div id="toast-root" aria-live="polite"></div>
-  <noscript>
-    <p class="noscript">Activity needs JavaScript to log entries. Nothing is uploaded — logs stay in this browser.</p>
-  </noscript>
-  <script src="app.js"></script>
+
+  <!-- Top Navigation -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="brand-icon"></div>
+        <span class="brand-title">Track</span>
+      </div>
+      <div class="nav-actions">
+        <button class="btn-primary" id="openNewActivityBtn">+ New Activity</button>
+        <button class="btn-icon" id="moreMenuBtn" aria-label="More options">•••</button>
+        <div class="dropdown-menu" id="moreMenu">
+          <button class="dropdown-item" id="toggleThemeBtn">
+            <span>Appearance</span>
+            <span id="themeLabel">Light</span>
+          </button>
+          <div class="dropdown-sep"></div>
+          <button class="dropdown-item" id="exportJsonBtn">Export Backup (JSON)</button>
+          <button class="dropdown-item" id="importJsonBtn">Import Backup (JSON)</button>
+          <button class="dropdown-item" id="exportCsvBtn">Export CSV</button>
+          <div class="dropdown-sep"></div>
+          <button class="dropdown-item danger" id="resetSampleBtn">Load Sample Data</button>
+        </div>
+        <input type="file" id="importFileInput" accept=".json" style="display:none" />
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Section 1: My Activities -->
+    <section>
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Activities</h2>
+          <div class="section-subtitle" id="todayDateLabel"></div>
+        </div>
+      </div>
+      <div class="activities-grid" id="activitiesGrid"></div>
+    </section>
+
+    <!-- Section 2: Trends -->
+    <section>
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Trends</h2>
+          <div class="section-subtitle" id="trendRangeSubtitle">Daily activity over the last 14 days</div>
+        </div>
+        <div class="segmented-control" id="timeframeControl">
+          <button class="seg-btn active" data-tf="day">Day</button>
+          <button class="seg-btn" data-tf="week">Week</button>
+          <button class="seg-btn" data-tf="month">Month</button>
+          <button class="seg-btn" data-tf="year">Year</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="filter-strip" id="activityFilterStrip"></div>
+
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="chart-wrapper">
+          <div class="chart-header-meta">
+            <span class="chart-caption" id="chartUnitCaption">Total across activities</span>
+            <span class="chart-hover-readout" id="chartHoverReadout"></span>
+          </div>
+          <div class="chart-area" id="chartArea"></div>
+          <div class="chart-labels" id="chartLabels"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Recent History -->
+    <section>
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Recent History</h2>
+          <div class="section-subtitle" id="historyCountLabel">0 entries logged</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Create / Edit Activity -->
+  <div class="modal-backdrop" id="activityModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <button class="modal-cancel" id="closeActivityModal">Cancel</button>
+        <span class="modal-title" id="activityModalTitle">New Activity</span>
+        <button class="modal-save" id="saveActivityBtn">Save</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editActivityId" />
+
+        <div class="form-group">
+          <label class="form-label">Activity Name</label>
+          <input type="text" class="form-input" id="actNameInput" placeholder="e.g., Reading, Pushups, Deep Work" maxlength="36" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Tracking Mode</label>
+          <div class="type-toggle">
+            <button type="button" class="type-opt active" data-mode="duration" id="modeDurationBtn">⏱ Minutes</button>
+            <button type="button" class="type-opt" data-mode="count" id="modeCountBtn">🔢 Number of Times</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" id="unitLabelTitle">Unit Label</label>
+            <input type="text" class="form-input" id="actUnitInput" value="mins" placeholder="mins / times / reps" maxlength="14" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Quick-Tap Step</label>
+            <input type="number" class="form-input" id="actStepInput" value="15" min="1" step="any" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Daily Goal (optional)</label>
+          <input type="number" class="form-input" id="actGoalInput" placeholder="e.g., 30 (leave blank for none)" min="1" step="any" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Icon</label>
+          <div class="emoji-grid" id="emojiPicker"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Accent Color</label>
+          <div class="color-row" id="colorPicker"></div>
+        </div>
+
+        <button type="button" class="delete-activity-btn" id="deleteActivityBtn" style="display:none;">Delete Activity & Logs</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Custom Log Entry -->
+  <div class="modal-backdrop" id="logModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <button class="modal-cancel" id="closeLogModal">Cancel</button>
+        <span class="modal-title" id="logModalTitle">Log Entry</span>
+        <button class="modal-save" id="saveLogBtn">Add</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="logActivityId" />
+
+        <div class="form-group">
+          <label class="form-label" id="logAmountLabel">Amount (mins)</label>
+          <input type="number" class="form-input" id="logAmountInput" min="0.1" step="any" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Date & Time</label>
+          <input type="datetime-local" class="form-input" id="logDateInput" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Note (optional)</label>
+          <input type="text" class="form-input" id="logNoteInput" placeholder="Add a quick note..." maxlength="80" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'apple_track_app_v1';
+      const EMOJIS = ['🏃', '📚', '🧘', '💪', '💻', '💧', '🎸', '✍️', '🚴', '🎯', '🧠', '🥗', '😴', '🧹', '🗣️', '🎨'];
+      const COLORS = ['#007AFF', '#34C759', '#FF9500', '#AF52DE', '#FF2D55', '#5856D6', '#5AC8FA', '#FF3B30'];
+
+      let state = {
+        activities: [],
+        logs: [],
+        timeframe: 'day',
+        selectedActivityFilter: 'all',
+        darkMode: false
+      };
+
+      let selectedEmoji = EMOJIS[0];
+      let selectedColor = COLORS[0];
+      let selectedMode = 'duration';
+
+      // Helpers
+      const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+      function toLocalDateKey(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function toLocalInputString(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        const hh = String(dateObj.getHours()).padStart(2, '0');
+        const mm = String(dateObj.getMinutes()).padStart(2, '0');
+        return `${y}-${m}-${d}T${hh}:${mm}`;
+      }
+
+      function formatNumber(n) {
+        return Number.isInteger(n) ? n.toString() : n.toFixed(1).replace(/\.0$/, '');
+      }
+
+      function formatValueWithUnit(val, activity) {
+        if (!activity) return formatNumber(val);
+        if (activity.mode === 'duration' && activity.unit.toLowerCase() === 'mins' && val >= 60) {
+          const hrs = Math.floor(val / 60);
+          const mins = Math.round(val % 60);
+          return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
+        }
+        return `${formatNumber(val)} ${activity.unit}`;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function seedInitialData() {
+        const now = new Date();
+        const act1 = { id: 'act_focus', name: 'Deep Work', mode: 'duration', unit: 'mins', step: 25, goal: 90, emoji: '💻', color: '#007AFF' };
+        const act2 = { id: 'act_workout', name: 'Workout', mode: 'duration', unit: 'mins', step: 30, goal: 45, emoji: '🏃', color: '#34C759' };
+        const act3 = { id: 'act_water', name: 'Hydration', mode: 'count', unit: 'glasses', step: 1, goal: 8, emoji: '💧', color: '#5AC8FA' };
+        const act4 = { id: 'act_read', name: 'Reading', mode: 'count', unit: 'pages', step: 10, goal: 20, emoji: '📚', color: '#FF9500' };
+
+        const logs = [];
+        for (let i = 13; i >= 0; i--) {
+          const d = new Date(now);
+          d.setDate(now.getDate() - i);
+          if (i % 3 !== 0) {
+            logs.push({ id: uid(), activityId: act1.id, value: 50 + (i % 4) * 25, timestamp: new Date(d.setHours(10, 30)).toISOString(), note: 'Morning sprint' });
+          }
+          if (i % 2 === 0) {
+            logs.push({ id: uid(), activityId: act2.id, value: 30 + (i % 3) * 15, timestamp: new Date(d.setHours(17, 15)).toISOString(), note: '' });
+          }
+          logs.push({ id: uid(), activityId: act3.id, value: 5 + (i % 4), timestamp: new Date(d.setHours(14, 0)).toISOString(), note: '' });
+          if (i % 2 === 1 || i === 0) {
+            logs.push({ id: uid(), activityId: act4.id, value: 15 + (i % 3) * 5, timestamp: new Date(d.setHours(21, 0)).toISOString(), note: '' });
+          }
+        }
+
+        state.activities = [act1, act2, act3, act4];
+        state.logs = logs;
+        saveState();
+      }
+
+      function loadState() {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            state = { ...state, ...parsed };
+          } catch (e) {
+            seedInitialData();
+          }
+        } else {
+          seedInitialData();
+        }
+        applyTheme();
+      }
+
+      function applyTheme() {
+        document.body.classList.toggle('dark', !!state.darkMode);
+        document.getElementById('themeLabel').textContent = state.darkMode ? 'Dark' : 'Light';
+      }
+
+      // Render Activities Grid
+      function renderActivities() {
+        const grid = document.getElementById('activitiesGrid');
+        const todayKey = toLocalDateKey(new Date());
+
+        document.getElementById('todayDateLabel').textContent = new Date().toLocaleDateString(undefined, {
+          weekday: 'long', month: 'long', day: 'numeric'
+        });
+
+        if (state.activities.length === 0) {
+          grid.innerHTML = `<div class="card empty-state" style="grid-column:1/-1;">No activities yet. Tap <strong>+ New Activity</strong> to create one.</div>`;
+          return;
+        }
+
+        grid.innerHTML = state.activities.map(act => {
+          const actLogs = state.logs.filter(l => l.activityId === act.id);
+          const todaySum = actLogs
+            .filter(l => toLocalDateKey(new Date(l.timestamp)) === todayKey)
+            .reduce((acc, l) => acc + Number(l.value), 0);
+          const allTimeSum = actLogs.reduce((acc, l) => acc + Number(l.value), 0);
+
+          const pct = act.goal ? Math.min(100, Math.round((todaySum / act.goal) * 100)) : 0;
+          const step2 = act.step * 2;
+
+          return `
+            <div class="activity-card">
+              <div class="act-top">
+                <div class="act-identity">
+                  <div class="act-badge" style="background:${act.color}1F; color:${act.color};">${act.emoji}</div>
+                  <div class="act-meta">
+                    <div class="act-name">${escapeHtml(act.name)}</div>
+                    <div class="act-type-label">${act.mode === 'duration' ? 'Duration' : 'Count'} • ${escapeHtml(act.unit)}</div>
+                  </div>
+                </div>
+                <button class="act-edit-btn" data-edit-act="${act.id}" title="Edit activity">✎</button>
+              </div>
+
+              <div class="act-stats">
+                <div>
+                  <span class="act-today-val">${formatNumber(todaySum)}</span>
+                  <span class="act-today-unit">${escapeHtml(act.unit)} today</span>
+                </div>
+                <div class="act-total-pill">Total: ${formatValueWithUnit(allTimeSum, act)}</div>
+              </div>
+
+              ${act.goal ? `
+                <div class="progress-track" title="Daily goal: ${act.goal} ${act.unit} (${pct}%)">
+                  <div class="progress-fill" style="width:${pct}%; background:${act.color};"></div>
+                </div>
+              ` : ''}
+
+              <div class="act-actions">
+                <button class="quick-btn" data-quick-log="${act.id}" data-val="${act.step}" style="background:${act.color}1A; color:${act.color};">
+                  +${formatNumber(act.step)} ${escapeHtml(act.unit)}
+                </button>
+                <button class="quick-btn" data-quick-log="${act.id}" data-val="${step2}" style="background:${act.color}1A; color:${act.color};">
+                  +${formatNumber(step2)}
+                </button>
+                <button class="custom-log-btn" data-custom-log="${act.id}">Custom</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Build Trend Buckets (Day, Week, Month, Year)
+      function getTrendBuckets(timeframe) {
+        const now = new Date();
+        const buckets = [];
+
+        if (timeframe === 'day') {
+          // Last 14 days
+          for (let i = 13; i >= 0; i--) {
+            const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+            const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
+            const end = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
+            buckets.push({
+              label: i === 0 ? 'Today' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+              shortLabel: i === 0 ? 'Today' : `${d.getMonth() + 1}/${d.getDate()}`,
+              start, end, isCurrent: i === 0
+            });
+          }
+        } else if (timeframe === 'week') {
+          // Last 12 weeks (Mon-Sun)
+          const dayOfWeek = (now.getDay() + 6) % 7; // Monday = 0
+          const currentMonday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek);
+          for (let i = 11; i >= 0; i--) {
+            const start = new Date(currentMonday.getFullYear(), currentMonday.getMonth(), currentMonday.getDate() - i * 7, 0, 0, 0, 0);
+            const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6, 23, 59, 59, 999);
+            buckets.push({
+              label: i === 0 ? 'This Week' : `Wk of ${start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
+              shortLabel: i === 0 ? 'This Wk' : `${start.getMonth() + 1}/${start.getDate()}`,
+              start, end, isCurrent: i === 0
+            });
+          }
+        } else if (timeframe === 'month') {
+          // Last 12 months
+          for (let i = 11; i >= 0; i--) {
+            const start = new Date(now.getFullYear(), now.getMonth() - i, 1, 0, 0, 0, 0);
+            const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59, 59, 999);
+            buckets.push({
+              label: start.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+              shortLabel: start.toLocaleDateString(undefined, { month: 'short' }),
+              start, end, isCurrent: i === 0
+            });
+          }
+        } else if (timeframe === 'year') {
+          // Last 5 years
+          for (let i = 4; i >= 0; i--) {
+            const yr = now.getFullYear() - i;
+            const start = new Date(yr, 0, 1, 0, 0, 0, 0);
+            const end = new Date(yr, 11, 31, 23, 59, 59, 999);
+            buckets.push({
+              label: yr.toString(),
+              shortLabel: yr.toString(),
+              start, end, isCurrent: i === 0
+            });
+          }
+        }
+
+        return buckets;
+      }
+
+      function computeStreak(logs) {
+        if (!logs.length) return 0;
+        const daySet = new Set(logs.map(l => toLocalDateKey(new Date(l.timestamp))));
+        let streak = 0;
+        const cursor = new Date();
+        // Check today; if none today, check if streak is alive from yesterday
+        if (!daySet.has(toLocalDateKey(cursor))) {
+          cursor.setDate(cursor.getDate() - 1);
+        }
+        while (daySet.has(toLocalDateKey(cursor))) {
+          streak++;
+          cursor.setDate(cursor.getDate() - 1);
+        }
+        return streak;
+      }
+
+      // Render Trends Section
+      function renderTrends() {
+        const filterStrip = document.getElementById('activityFilterStrip');
+        const kpiGrid = document.getElementById('kpiGrid');
+        const chartArea = document.getElementById('chartArea');
+        const chartLabels = document.getElementById('chartLabels');
+        const subtitle = document.getElementById('trendRangeSubtitle');
+        const unitCaption = document.getElementById('chartUnitCaption');
+        const hoverReadout = document.getElementById('chartHoverReadout');
+
+        // Ensure selected filter still exists
+        if (state.selectedActivityFilter !== 'all' && !state.activities.some(a => a.id === state.selectedActivityFilter)) {
+          state.selectedActivityFilter = 'all';
+        }
+
+        // Filter pills
+        filterStrip.innerHTML = [
+          `<button class="filter-pill ${state.selectedActivityFilter === 'all' ? 'active' : ''}" data-filter-act="all">All Activities</button>`,
+          ...state.activities.map(a => `
+            <button class="filter-pill ${state.selectedActivityFilter === a.id ? 'active' : ''}" data-filter-act="${a.id}">
+              <span>${a.emoji}</span>
+              <span>${escapeHtml(a.name)}</span>
+            </button>
+          `)
+        ].join('');
+
+        const tfDescriptions = {
+          day: 'Daily breakdown across the past 14 days',
+          week: 'Weekly breakdown across the past 12 weeks',
+          month: 'Monthly breakdown across the past 12 months',
+          year: 'Yearly breakdown across the past 5 years'
+        };
+        subtitle.textContent = tfDescriptions[state.timeframe];
+
+        const activeAct = state.selectedActivityFilter === 'all'
+          ? null
+          : state.activities.find(a => a.id === state.selectedActivityFilter);
+
+        const filteredLogs = activeAct
+          ? state.logs.filter(l => l.activityId === activeAct.id)
+          : state.logs;
+
+        const buckets = getTrendBuckets(state.timeframe);
+        const series = buckets.map(b => {
+          const matching = filteredLogs.filter(l => {
+            const t = new Date(l.timestamp).getTime();
+            return t >= b.start.getTime() && t <= b.end.getTime();
+          });
+          // When viewing "All Activities", count total sessions/entries so mixed units (mins + times) compare cleanly
+          const val = activeAct
+            ? matching.reduce((s, l) => s + Number(l.value), 0)
+            : matching.length;
+          return { ...b, value: val };
+        });
+
+        const totalPeriod = series.reduce((s, b) => s + b.value, 0);
+        const avgPeriod = series.length ? totalPeriod / series.length : 0;
+        const bestBucket = series.reduce((best, b) => (b.value > best.value ? b : best), { value: 0, label: '—' });
+        const streak = computeStreak(filteredLogs);
+        const barColor = activeAct ? activeAct.color : 'var(--accent)';
+
+        const formatMetric = (v) => activeAct
+          ? formatValueWithUnit(v, activeAct)
+          : `${formatNumber(v)} ${v === 1 ? 'entry' : 'entries'}`;
+
+        unitCaption.textContent = activeAct
+          ? `${activeAct.name} (${activeAct.unit})`
+          : 'Total logged sessions across all activities';
+
+        kpiGrid.innerHTML = `
+          <div class="kpi-box">
+            <div class="kpi-label">Range Total</div>
+            <div class="kpi-val">${formatMetric(totalPeriod)}</div>
+            <div class="kpi-sub">Selected ${state.timeframe} window</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Average / ${state.timeframe}</div>
+            <div class="kpi-val">${formatMetric(Number(avgPeriod.toFixed(1)))}</div>
+            <div class="kpi-sub">Across ${series.length} ${state.timeframe}s</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Best ${state.timeframe}</div>
+            <div class="kpi-val">${formatMetric(bestBucket.value)}</div>
+            <div class="kpi-sub">${bestBucket.value > 0 ? bestBucket.label : 'No entries yet'}</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Current Streak</div>
+            <div class="kpi-val">${streak} ${streak === 1 ? 'day' : 'days'}</div>
+            <div class="kpi-sub">Consecutive active days</div>
+          </div>
+        `;
+
+        const maxVal = Math.max(...series.map(s => s.value), 1);
+        const currentBucket = series[series.length - 1];
+        hoverReadout.textContent = currentBucket ? `${currentBucket.label}: ${formatMetric(currentBucket.value)}` : '';
+
+        chartArea.innerHTML = series.map((b, idx) => {
+          const heightPct = b.value === 0 ? 2 : Math.max(6, Math.round((b.value / maxVal) * 100));
+          const opacity = b.value === 0 ? 0.18 : (b.isCurrent ? 1 : 0.78);
+          return `
+            <div class="bar-col ${b.isCurrent ? 'highlight' : ''}" data-bar-idx="${idx}">
+              <div class="bar-val-tag">${formatNumber(b.value)}</div>
+              <div class="bar-fill" style="height:${heightPct}%; background:${barColor}; opacity:${opacity};"></div>
+            </div>
+          `;
+        }).join('');
+
+        chartLabels.innerHTML = series.map(b => `
+          <div class="bar-label ${b.isCurrent ? 'today' : ''}">${b.shortLabel}</div>
+        `).join('');
+
+        // Interactive hover / tap inspection
+        chartArea.querySelectorAll('.bar-col').forEach(col => {
+          const idx = Number(col.dataset.barIdx);
+          const item = series[idx];
+          const updateReadout = () => {
+            chartArea.querySelectorAll('.bar-col').forEach(c => c.classList.remove('highlight'));
+            col.classList.add('highlight');
+            hoverReadout.textContent = `${item.label}: ${formatMetric(item.value)}`;
+          };
+          col.addEventListener('mouseenter', updateReadout);
+          col.addEventListener('click', updateReadout);
+        });
+      }
+
+      // Render Recent History
+      function renderHistory() {
+        const list = document.getElementById('historyList');
+        const countLabel = document.getElementById('historyCountLabel');
+        const actMap = Object.fromEntries(state.activities.map(a => [a.id, a]));
+
+        const sorted = [...state.logs].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        countLabel.textContent = `${sorted.length} ${sorted.length === 1 ? 'entry' : 'entries'} logged`;
+
+        if (sorted.length === 0) {
+          list.innerHTML = `<div class="empty-state">No entries yet. Tap any quick button above to log your first activity.</div>`;
+          return;
+        }
+
+        list.innerHTML = sorted.slice(0, 40).map(log => {
+          const act = actMap[log.activityId] || { name: 'Deleted Activity', emoji: '📌', color: '#8E8E93', unit: '', mode: 'count' };
+          const d = new Date(log.timestamp);
+          const timeStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' • ' +
+            d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+
+          return `
+            <div class="history-row">
+              <div class="hist-left">
+                <div class="hist-icon" style="background:${act.color}1F; color:${act.color};">${act.emoji}</div>
+                <div class="hist-info">
+                  <div class="hist-title">${escapeHtml(act.name)}</div>
+                  ${log.note ? `<div class="hist-note">${escapeHtml(log.note)}</div>` : ''}
+                </div>
+              </div>
+              <div class="hist-right">
+                <div class="hist-amount">
+                  <div class="hist-val" style="color:${act.color};">+${formatValueWithUnit(Number(log.value), act)}</div>
+                  <div class="hist-time">${timeStr}</div>
+                </div>
+                <button class="del-log-btn" data-del-log="${log.id}" title="Delete entry">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        renderActivities();
+        renderTrends();
+        renderHistory();
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      // Activity Modal Logic
+      function openActivityModal(activity = null) {
+        const modal = document.getElementById('activityModal');
+        const title = document.getElementById('activityModalTitle');
+        const delBtn = document.getElementById('deleteActivityBtn');
+
+        if (activity) {
+          title.textContent = 'Edit Activity';
+          document.getElementById('editActivityId').value = activity.id;
+          document.getElementById('actNameInput').value = activity.name;
+          document.getElementById('actUnitInput').value = activity.unit;
+          document.getElementById('actStepInput').value = activity.step;
+          document.getElementById('actGoalInput').value = activity.goal || '';
+          selectedEmoji = activity.emoji;
+          selectedColor = activity.color;
+          setMode(activity.mode, false);
+          delBtn.style.display = 'block';
+        } else {
+          title.textContent = 'New Activity';
+          document.getElementById('editActivityId').value = '';
+          document.getElementById('actNameInput').value = '';
+          document.getElementById('actUnitInput').value = 'mins';
+          document.getElementById('actStepInput').value = 15;
+          document.getElementById('actGoalInput').value = '';
+          selectedEmoji = EMOJIS[state.activities.length % EMOJIS.length];
+          selectedColor = COLORS[state.activities.length % COLORS.length];
+          setMode('duration', true);
+          delBtn.style.display = 'none';
+        }
+
+        renderPickers();
+        modal.classList.add('open');
+        setTimeout(() => document.getElementById('actNameInput').focus(), 80);
+      }
+
+      function setMode(mode, updateDefaults = true) {
+        selectedMode = mode;
+        document.getElementById('modeDurationBtn').classList.toggle('active', mode === 'duration');
+        document.getElementById('modeCountBtn').classList.toggle('active', mode === 'count');
+        if (updateDefaults) {
+          document.getElementById('actUnitInput').value = mode === 'duration' ? 'mins' : 'times';
+          document.getElementById('actStepInput').value = mode === 'duration' ? 15 : 1;
+        }
+      }
+
+      function renderPickers() {
+        document.getElementById('emojiPicker').innerHTML = EMOJIS.map(em => `
+          <button type="button" class="emoji-opt ${em === selectedEmoji ? 'selected' : ''}" data-emoji="${em}">${em}</button>
+        `).join('');
+
+        document.getElementById('colorPicker').innerHTML = COLORS.map(col => `
+          <button type="button" class="color-swatch ${col === selectedColor ? 'selected' : ''}" data-color="${col}" style="background:${col};"></button>
+        `).join('');
+      }
+
+      function saveActivityFromModal() {
+        const id = document.getElementById('editActivityId').value;
+        const name = document.getElementById('actNameInput').value.trim();
+        const unit = document.getElementById('actUnitInput').value.trim() || (selectedMode === 'duration' ? 'mins' : 'times');
+        const step = parseFloat(document.getElementById('actStepInput').value) || 1;
+        const goalRaw = parseFloat(document.getElementById('actGoalInput').value);
+        const goal = goalRaw > 0 ? goalRaw : null;
+
+        if (!name) {
+          showToast('Please enter an activity name');
+          return;
+        }
+
+        if (id) {
+          const idx = state.activities.findIndex(a => a.id === id);
+          if (idx !== -1) {
+            state.activities[idx] = { ...state.activities[idx], name, mode: selectedMode, unit, step, goal, emoji: selectedEmoji, color: selectedColor };
+          }
+          showToast('Activity updated');
+        } else {
+          const newAct = { id: uid(), name, mode: selectedMode, unit, step, goal, emoji: selectedEmoji, color: selectedColor };
+          state.activities.push(newAct);
+          showToast(`Created "${name}"`);
+        }
+
+        saveState();
+        renderAll();
+        document.getElementById('activityModal').classList.remove('open');
+      }
+
+      // Custom Log Modal Logic
+      function openCustomLogModal(activityId) {
+        const act = state.activities.find(a => a.id === activityId);
+        if (!act) return;
+        document.getElementById('logActivityId').value = act.id;
+        document.getElementById('logModalTitle').textContent = `Log ${act.name}`;
+        document.getElementById('logAmountLabel').textContent = `Amount (${act.unit})`;
+        document.getElementById('logAmountInput').value = act.step;
+        document.getElementById('logDateInput').value = toLocalInputString(new Date());
+        document.getElementById('logNoteInput').value = '';
+        document.getElementById('logModal').classList.add('open');
+        setTimeout(() => document.getElementById('logAmountInput').focus(), 80);
+      }
+
+      function saveCustomLog() {
+        const activityId = document.getElementById('logActivityId').value;
+        const value = parseFloat(document.getElementById('logAmountInput').value);
+        const dateVal = document.getElementById('logDateInput').value;
+        const note = document.getElementById('logNoteInput').value.trim();
+
+        if (!(value > 0)) {
+          showToast('Enter a valid amount');
+          return;
+        }
+
+        const act = state.activities.find(a => a.id === activityId);
+        const timestamp = dateVal ? new Date(dateVal).toISOString() : new Date().toISOString();
+
+        state.logs.push({ id: uid(), activityId, value, timestamp, note });
+        saveState();
+        renderAll();
+        document.getElementById('logModal').classList.remove('open');
+        showToast(`Logged +${formatValueWithUnit(value, act)}`);
+      }
+
+      // Event Bindings
+      document.getElementById('openNewActivityBtn').addEventListener('click', () => openActivityModal());
+      document.getElementById('closeActivityModal').addEventListener('click', () => document.getElementById('activityModal').classList.remove('open'));
+      document.getElementById('saveActivityBtn').addEventListener('click', saveActivityFromModal);
+
+      document.getElementById('modeDurationBtn').addEventListener('click', () => setMode('duration', true));
+      document.getElementById('modeCountBtn').addEventListener('click', () => setMode('count', true));
+
+      document.getElementById('emojiPicker').addEventListener('click', e => {
+        const btn = e.target.closest('[data-emoji]');
+        if (!btn) return;
+        selectedEmoji = btn.dataset.emoji;
+        renderPickers();
+      });
+
+      document.getElementById('colorPicker').addEventListener('click', e => {
+        const btn = e.target.closest('[data-color]');
+        if (!btn) return;
+        selectedColor = btn.dataset.color;
+        renderPickers();
+      });
+
+      document.getElementById('deleteActivityBtn').addEventListener('click', () => {
+        const id = document.getElementById('editActivityId').value;
+        if (!id) return;
+        state.activities = state.activities.filter(a => a.id !== id);
+        state.logs = state.logs.filter(l => l.activityId !== id);
+        saveState();
+        renderAll();
+        document.getElementById('activityModal').classList.remove('open');
+        showToast('Activity deleted');
+      });
+
+      // Activities Grid Delegation
+      document.getElementById('activitiesGrid').addEventListener('click', e => {
+        const quickBtn = e.target.closest('[data-quick-log]');
+        if (quickBtn) {
+          const activityId = quickBtn.dataset.quickLog;
+          const value = parseFloat(quickBtn.dataset.val);
+          const act = state.activities.find(a => a.id === activityId);
+          state.logs.push({ id: uid(), activityId, value, timestamp: new Date().toISOString(), note: '' });
+          saveState();
+          renderAll();
+          showToast(`+${formatValueWithUnit(value, act)} logged`);
+          return;
+        }
+
+        const customBtn = e.target.closest('[data-custom-log]');
+        if (customBtn) {
+          openCustomLogModal(customBtn.dataset.customLog);
+          return;
+        }
+
+        const editBtn = e.target.closest('[data-edit-act]');
+        if (editBtn) {
+          const act = state.activities.find(a => a.id === editBtn.dataset.editAct);
+          if (act) openActivityModal(act);
+        }
+      });
+
+      document.getElementById('closeLogModal').addEventListener('click', () => document.getElementById('logModal').classList.remove('open'));
+      document.getElementById('saveLogBtn').addEventListener('click', saveCustomLog);
+
+      // Timeframe Segmented Control
+      document.getElementById('timeframeControl').addEventListener('click', e => {
+        const btn = e.target.closest('[data-tf]');
+        if (!btn) return;
+        state.timeframe = btn.dataset.tf;
+        document.querySelectorAll('#timeframeControl .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+        saveState();
+        renderTrends();
+      });
+
+      // Activity Filter Pills
+      document.getElementById('activityFilterStrip').addEventListener('click', e => {
+        const pill = e.target.closest('[data-filter-act]');
+        if (!pill) return;
+        state.selectedActivityFilter = pill.dataset.filterAct;
+        saveState();
+        renderTrends();
+      });
+
+      // History Delete Delegation
+      document.getElementById('historyList').addEventListener('click', e => {
+        const delBtn = e.target.closest('[data-del-log]');
+        if (!delBtn) return;
+        state.logs = state.logs.filter(l => l.id !== delBtn.dataset.delLog);
+        saveState();
+        renderAll();
+        showToast('Entry removed');
+      });
+
+      // Top-right Menu
+      const moreBtn = document.getElementById('moreMenuBtn');
+      const moreMenu = document.getElementById('moreMenu');
+      moreBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        moreMenu.classList.toggle('open');
+      });
+      document.addEventListener('click', () => moreMenu.classList.remove('open'));
+
+      document.getElementById('toggleThemeBtn').addEventListener('click', () => {
+        state.darkMode = !state.darkMode;
+        saveState();
+        applyTheme();
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `track-backup-${toLocalDateKey(new Date())}.json`;
+        a.click();
+        showToast('JSON backup exported');
+      });
+
+      document.getElementById('importJsonBtn').addEventListener('click', () => {
+        document.getElementById('importFileInput').click();
+      });
+
+      document.getElementById('importFileInput').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const imported = JSON.parse(ev.target.result);
+            if (Array.isArray(imported.activities) && Array.isArray(imported.logs)) {
+              state = { ...state, ...imported };
+              saveState();
+              applyTheme();
+              renderAll();
+              showToast('Backup restored');
+            } else {
+              showToast('Invalid backup file');
+            }
+          } catch {
+            showToast('Could not parse JSON file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const actMap = Object.fromEntries(state.activities.map(a => [a.id, a]));
+        const rows = [['Timestamp', 'Activity', 'Mode', 'Value', 'Unit', 'Note']];
+        state.logs.forEach(l => {
+          const act = actMap[l.activityId] || { name: 'Unknown', mode: '', unit: '' };
+          rows.push([
+            l.timestamp,
+            `"${act.name.replace(/"/g, '""')}"`,
+            act.mode,
+            l.value,
+            `"${act.unit.replace(/"/g, '""')}"`,
+            `"${(l.note || '').replace(/"/g, '""')}"`
+          ]);
+        });
+        const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `track-logs-${toLocalDateKey(new Date())}.csv`;
+        a.click();
+        showToast('CSV exported');
+      });
+
+      document.getElementById('resetSampleBtn').addEventListener('click', () => {
+        seedInitialData();
+        renderAll();
+        showToast('Sample data loaded');
+      });
+
+      // Close modals on backdrop click
+      document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+        backdrop.addEventListener('click', e => {
+          if (e.target === backdrop) backdrop.classList.remove('open');
+        });
+      });
+
+      // Init
+      loadState();
+      document.querySelectorAll('#timeframeControl .seg-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tf === state.timeframe);
+      });
+      renderAll();
+    })();
+  </script>
 </body>
 </html>
