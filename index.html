@@ -118,6 +118,38 @@
       letter-spacing: -0.025em;
     }
 
+    .sync-pill {
+      appearance: none;
+      border: 0.5px solid var(--separator);
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.15s ease;
+    }
+
+    .sync-pill:hover {
+      opacity: 0.85;
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-tertiary);
+    }
+
+    .sync-dot.ok { background: var(--green); }
+    .sync-dot.busy { background: var(--orange); }
+    .sync-dot.err { background: var(--red); }
+
     .nav-actions {
       display: flex;
       align-items: center;
@@ -175,7 +207,7 @@
       position: absolute;
       top: 44px;
       right: 0;
-      min-width: 210px;
+      min-width: 230px;
       background: var(--bg-secondary);
       border: 0.5px solid var(--separator);
       border-radius: 14px;
@@ -813,6 +845,12 @@
       color: var(--text-secondary);
     }
 
+    .form-hint {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
     .form-input {
       width: 100%;
       appearance: none;
@@ -910,6 +948,20 @@
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
     }
 
+    .secondary-btn {
+      width: 100%;
+      appearance: none;
+      border: none;
+      background: var(--bg-primary);
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 12px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
     .delete-activity-btn {
       width: 100%;
       appearance: none;
@@ -992,11 +1044,19 @@
       <div class="brand">
         <div class="brand-icon"></div>
         <span class="brand-title">Track</span>
+        <button class="sync-pill" id="syncStatusPill" title="Configure or trigger Cloud Sync">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="syncStatusText">Local</span>
+        </button>
       </div>
       <div class="nav-actions">
         <button class="btn-primary" id="openNewActivityBtn">+ New Activity</button>
         <button class="btn-icon" id="moreMenuBtn" aria-label="More options">•••</button>
         <div class="dropdown-menu" id="moreMenu">
+          <button class="dropdown-item" id="openSyncModalBtn">
+            <span>Cloud Sync (GitHub Gist)</span>
+            <span id="syncMenuBadge">Off</span>
+          </button>
           <button class="dropdown-item" id="toggleThemeBtn">
             <span>Appearance</span>
             <span id="themeLabel">Light</span>
@@ -1006,7 +1066,7 @@
           <button class="dropdown-item" id="importJsonBtn">Import Backup (JSON)</button>
           <button class="dropdown-item" id="exportCsvBtn">Export CSV</button>
           <div class="dropdown-sep"></div>
-          <button class="dropdown-item danger" id="resetSampleBtn">Load Sample Data</button>
+          <button class="dropdown-item danger" id="clearAllLogsBtn">Clear All Logs</button>
         </div>
         <input type="file" id="importFileInput" accept=".json" style="display:none" />
       </div>
@@ -1030,7 +1090,7 @@
       <div class="section-header">
         <div>
           <h2 class="section-title">Trends</h2>
-          <div class="section-subtitle" id="trendRangeSubtitle">Daily activity over the last 14 days</div>
+          <div class="section-subtitle" id="trendRangeSubtitle">Daily breakdown across the past 14 days</div>
         </div>
         <div class="segmented-control" id="timeframeControl">
           <button class="seg-btn active" data-tf="day">Day</button>
@@ -1154,12 +1214,45 @@
     </div>
   </div>
 
+  <!-- Modal: GitHub Gist Cloud Sync -->
+  <div class="modal-backdrop" id="syncModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <button class="modal-cancel" id="closeSyncModal">Cancel</button>
+        <span class="modal-title">GitHub Gist Sync</span>
+        <button class="modal-save" id="saveSyncBtn">Connect</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-hint">
+          Sync automatically between Safari on your Mac and iPhone using a free secret GitHub Gist.
+          Create a Personal Access Token on GitHub with only the <strong>gist</strong> permission.
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">GitHub Personal Access Token</label>
+          <input type="password" class="form-input" id="gistTokenInput" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Gist ID (leave blank on first device to auto-create)</label>
+          <input type="text" class="form-input" id="gistIdInput" placeholder="Paste existing Gist ID on 2nd device" autocomplete="off" />
+          <div class="form-hint">Once connected on your first device, copy the generated Gist ID and enter it on your second device.</div>
+        </div>
+
+        <button type="button" class="secondary-btn" id="syncNowBtn">Sync Now</button>
+        <button type="button" class="delete-activity-btn" id="disconnectSyncBtn" style="display:none;">Disconnect Cloud Sync</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
     (function () {
-      const STORAGE_KEY = 'apple_track_app_v1';
-      const EMOJIS = ['🏃', '📚', '🧘', '💪', '💻', '💧', '🎸', '✍️', '🚴', '🎯', '🧠', '🥗', '😴', '🧹', '🗣️', '🎨'];
+      const STORAGE_KEY = 'apple_track_app_v2';
+      const SYNC_KEY = 'apple_track_gist_sync_v1';
+      const GIST_FILENAME = 'track-activity-data.json';
+      const EMOJIS = ['💧', '📚', '🏃', '🧘', '💪', '💻', '🎸', '✍️', '🚴', '🎯', '🧠', '🥗', '😴', '🧹', '🗣️', '🎨'];
       const COLORS = ['#007AFF', '#34C759', '#FF9500', '#AF52DE', '#FF2D55', '#5856D6', '#5AC8FA', '#FF3B30'];
 
       let state = {
@@ -1167,12 +1260,19 @@
         logs: [],
         timeframe: 'day',
         selectedActivityFilter: 'all',
-        darkMode: false
+        darkMode: false,
+        updatedAt: 0
+      };
+
+      let syncConfig = {
+        token: '',
+        gistId: ''
       };
 
       let selectedEmoji = EMOJIS[0];
       let selectedColor = COLORS[0];
       let selectedMode = 'duration';
+      let syncPushTimer = null;
 
       // Helpers
       const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -1212,59 +1312,182 @@
         el.textContent = msg;
         el.classList.add('show');
         clearTimeout(el._timer);
-        el._timer = setTimeout(() => el.classList.remove('show'), 2200);
+        el._timer = setTimeout(() => el.classList.remove('show'), 2300);
       }
 
-      function saveState() {
+      function setSyncIndicator(status, text) {
+        const dot = document.getElementById('syncDot');
+        const label = document.getElementById('syncStatusText');
+        const menuBadge = document.getElementById('syncMenuBadge');
+        dot.className = 'sync-dot' + (status ? ` ${status}` : '');
+        label.textContent = text;
+        menuBadge.textContent = syncConfig.token ? 'On' : 'Off';
+      }
+
+      function saveState(triggerCloudPush = true) {
+        state.updatedAt = Date.now();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (triggerCloudPush && syncConfig.token) {
+          scheduleCloudPush();
+        }
       }
 
-      function seedInitialData() {
-        const now = new Date();
-        const act1 = { id: 'act_focus', name: 'Deep Work', mode: 'duration', unit: 'mins', step: 25, goal: 90, emoji: '💻', color: '#007AFF' };
-        const act2 = { id: 'act_workout', name: 'Workout', mode: 'duration', unit: 'mins', step: 30, goal: 45, emoji: '🏃', color: '#34C759' };
-        const act3 = { id: 'act_water', name: 'Hydration', mode: 'count', unit: 'glasses', step: 1, goal: 8, emoji: '💧', color: '#5AC8FA' };
-        const act4 = { id: 'act_read', name: 'Reading', mode: 'count', unit: 'pages', step: 10, goal: 20, emoji: '📚', color: '#FF9500' };
+      function saveSyncConfig() {
+        localStorage.setItem(SYNC_KEY, JSON.stringify(syncConfig));
+      }
 
-        const logs = [];
-        for (let i = 13; i >= 0; i--) {
-          const d = new Date(now);
-          d.setDate(now.getDate() - i);
-          if (i % 3 !== 0) {
-            logs.push({ id: uid(), activityId: act1.id, value: 50 + (i % 4) * 25, timestamp: new Date(d.setHours(10, 30)).toISOString(), note: 'Morning sprint' });
-          }
-          if (i % 2 === 0) {
-            logs.push({ id: uid(), activityId: act2.id, value: 30 + (i % 3) * 15, timestamp: new Date(d.setHours(17, 15)).toISOString(), note: '' });
-          }
-          logs.push({ id: uid(), activityId: act3.id, value: 5 + (i % 4), timestamp: new Date(d.setHours(14, 0)).toISOString(), note: '' });
-          if (i % 2 === 1 || i === 0) {
-            logs.push({ id: uid(), activityId: act4.id, value: 15 + (i % 3) * 5, timestamp: new Date(d.setHours(21, 0)).toISOString(), note: '' });
-          }
-        }
-
-        state.activities = [act1, act2, act3, act4];
-        state.logs = logs;
-        saveState();
+      // Clean default activities: Water & Reading only, zero preloaded logs
+      function initCleanDefaults() {
+        state.activities = [
+          { id: 'act_water', name: 'Water', mode: 'count', unit: 'glasses', step: 1, goal: 8, emoji: '💧', color: '#5AC8FA' },
+          { id: 'act_reading', name: 'Reading', mode: 'duration', unit: 'mins', step: 15, goal: 30, emoji: '📚', color: '#FF9500' }
+        ];
+        state.logs = [];
+        saveState(false);
       }
 
       function loadState() {
+        try {
+          const rawSync = localStorage.getItem(SYNC_KEY);
+          if (rawSync) syncConfig = { ...syncConfig, ...JSON.parse(rawSync) };
+        } catch {}
+
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           try {
             const parsed = JSON.parse(raw);
             state = { ...state, ...parsed };
-          } catch (e) {
-            seedInitialData();
+          } catch {
+            initCleanDefaults();
           }
         } else {
-          seedInitialData();
+          initCleanDefaults();
         }
         applyTheme();
+        updateSyncStatusUI();
+      }
+
+      function updateSyncStatusUI() {
+        if (!syncConfig.token) {
+          setSyncIndicator('', 'Local');
+        } else if (!syncConfig.gistId) {
+          setSyncIndicator('busy', 'Setup');
+        } else {
+          setSyncIndicator('ok', 'Synced');
+        }
       }
 
       function applyTheme() {
         document.body.classList.toggle('dark', !!state.darkMode);
         document.getElementById('themeLabel').textContent = state.darkMode ? 'Dark' : 'Light';
+      }
+
+      // GitHub Gist Cloud Sync Engine
+      function scheduleCloudPush() {
+        setSyncIndicator('busy', 'Syncing...');
+        clearTimeout(syncPushTimer);
+        syncPushTimer = setTimeout(() => {
+          pushToGist(true);
+        }, 900);
+      }
+
+      async function pushToGist(silent = false) {
+        if (!syncConfig.token) return;
+        setSyncIndicator('busy', 'Syncing...');
+
+        const payload = {
+          activities: state.activities,
+          logs: state.logs,
+          updatedAt: state.updatedAt || Date.now()
+        };
+
+        try {
+          const headers = {
+            'Authorization': `Bearer ${syncConfig.token}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          };
+
+          if (!syncConfig.gistId) {
+            // Create new secret Gist
+            const res = await fetch('https://api.github.com/gists', {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({
+                description: 'Track App — Private Activity Sync Data',
+                public: false,
+                files: {
+                  [GIST_FILENAME]: { content: JSON.stringify(payload, null, 2) }
+                }
+              })
+            });
+            if (!res.ok) throw new Error('GitHub API error ' + res.status);
+            const data = await res.json();
+            syncConfig.gistId = data.id;
+            saveSyncConfig();
+            document.getElementById('gistIdInput').value = data.id;
+            setSyncIndicator('ok', 'Synced');
+            if (!silent) showToast('Created private Gist & synced');
+          } else {
+            // Update existing secret Gist
+            const res = await fetch(`https://api.github.com/gists/${syncConfig.gistId}`, {
+              method: 'PATCH',
+              headers,
+              body: JSON.stringify({
+                files: {
+                  [GIST_FILENAME]: { content: JSON.stringify(payload, null, 2) }
+                }
+              })
+            });
+            if (!res.ok) throw new Error('GitHub API error ' + res.status);
+            setSyncIndicator('ok', 'Synced');
+            if (!silent) showToast('Synced to GitHub Gist');
+          }
+        } catch (err) {
+          setSyncIndicator('err', 'Sync Error');
+          if (!silent) showToast('Sync failed — check token or Gist ID');
+        }
+      }
+
+      async function pullFromGist(silent = true) {
+        if (!syncConfig.token || !syncConfig.gistId) return;
+        setSyncIndicator('busy', 'Syncing...');
+
+        try {
+          const res = await fetch(`https://api.github.com/gists/${syncConfig.gistId}`, {
+            headers: {
+              'Authorization': `Bearer ${syncConfig.token}`,
+              'Accept': 'application/vnd.github+json'
+            },
+            cache: 'no-store'
+          });
+          if (!res.ok) throw new Error('Fetch failed ' + res.status);
+          const data = await res.json();
+          const file = data.files && data.files[GIST_FILENAME];
+          if (file && file.content) {
+            const remote = JSON.parse(file.content);
+            if (Array.isArray(remote.activities) && Array.isArray(remote.logs)) {
+              const remoteTime = remote.updatedAt || 0;
+              const localTime = state.updatedAt || 0;
+              if (remoteTime >= localTime) {
+                state.activities = remote.activities;
+                state.logs = remote.logs;
+                state.updatedAt = remoteTime;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                renderAll();
+              } else {
+                // Local is newer; push local up
+                await pushToGist(true);
+                return;
+              }
+            }
+          }
+          setSyncIndicator('ok', 'Synced');
+          if (!silent) showToast('Up to date with Gist');
+        } catch (err) {
+          setSyncIndicator('err', 'Sync Error');
+          if (!silent) showToast('Could not pull from Gist');
+        }
       }
 
       // Render Activities Grid
@@ -1338,7 +1561,6 @@
         const buckets = [];
 
         if (timeframe === 'day') {
-          // Last 14 days
           for (let i = 13; i >= 0; i--) {
             const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
             const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
@@ -1350,8 +1572,7 @@
             });
           }
         } else if (timeframe === 'week') {
-          // Last 12 weeks (Mon-Sun)
-          const dayOfWeek = (now.getDay() + 6) % 7; // Monday = 0
+          const dayOfWeek = (now.getDay() + 6) % 7;
           const currentMonday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek);
           for (let i = 11; i >= 0; i--) {
             const start = new Date(currentMonday.getFullYear(), currentMonday.getMonth(), currentMonday.getDate() - i * 7, 0, 0, 0, 0);
@@ -1363,7 +1584,6 @@
             });
           }
         } else if (timeframe === 'month') {
-          // Last 12 months
           for (let i = 11; i >= 0; i--) {
             const start = new Date(now.getFullYear(), now.getMonth() - i, 1, 0, 0, 0, 0);
             const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59, 59, 999);
@@ -1374,7 +1594,6 @@
             });
           }
         } else if (timeframe === 'year') {
-          // Last 5 years
           for (let i = 4; i >= 0; i--) {
             const yr = now.getFullYear() - i;
             const start = new Date(yr, 0, 1, 0, 0, 0, 0);
@@ -1395,7 +1614,6 @@
         const daySet = new Set(logs.map(l => toLocalDateKey(new Date(l.timestamp))));
         let streak = 0;
         const cursor = new Date();
-        // Check today; if none today, check if streak is alive from yesterday
         if (!daySet.has(toLocalDateKey(cursor))) {
           cursor.setDate(cursor.getDate() - 1);
         }
@@ -1416,12 +1634,10 @@
         const unitCaption = document.getElementById('chartUnitCaption');
         const hoverReadout = document.getElementById('chartHoverReadout');
 
-        // Ensure selected filter still exists
         if (state.selectedActivityFilter !== 'all' && !state.activities.some(a => a.id === state.selectedActivityFilter)) {
           state.selectedActivityFilter = 'all';
         }
 
-        // Filter pills
         filterStrip.innerHTML = [
           `<button class="filter-pill ${state.selectedActivityFilter === 'all' ? 'active' : ''}" data-filter-act="all">All Activities</button>`,
           ...state.activities.map(a => `
@@ -1454,7 +1670,6 @@
             const t = new Date(l.timestamp).getTime();
             return t >= b.start.getTime() && t <= b.end.getTime();
           });
-          // When viewing "All Activities", count total sessions/entries so mixed units (mins + times) compare cleanly
           const val = activeAct
             ? matching.reduce((s, l) => s + Number(l.value), 0)
             : matching.length;
@@ -1517,7 +1732,6 @@
           <div class="bar-label ${b.isCurrent ? 'today' : ''}">${b.shortLabel}</div>
         `).join('');
 
-        // Interactive hover / tap inspection
         chartArea.querySelectorAll('.bar-col').forEach(col => {
           const idx = Number(col.dataset.barIdx);
           const item = series[idx];
@@ -1541,7 +1755,7 @@
         countLabel.textContent = `${sorted.length} ${sorted.length === 1 ? 'entry' : 'entries'} logged`;
 
         if (sorted.length === 0) {
-          list.innerHTML = `<div class="empty-state">No entries yet. Tap any quick button above to log your first activity.</div>`;
+          list.innerHTML = `<div class="empty-state">No entries yet. Tap any quick button above to start logging.</div>`;
           return;
         }
 
@@ -1664,7 +1878,7 @@
           showToast(`Created "${name}"`);
         }
 
-        saveState();
+        saveState(true);
         renderAll();
         document.getElementById('activityModal').classList.remove('open');
       }
@@ -1698,10 +1912,18 @@
         const timestamp = dateVal ? new Date(dateVal).toISOString() : new Date().toISOString();
 
         state.logs.push({ id: uid(), activityId, value, timestamp, note });
-        saveState();
+        saveState(true);
         renderAll();
         document.getElementById('logModal').classList.remove('open');
         showToast(`Logged +${formatValueWithUnit(value, act)}`);
+      }
+
+      // Sync Modal Logic
+      function openSyncModal() {
+        document.getElementById('gistTokenInput').value = syncConfig.token || '';
+        document.getElementById('gistIdInput').value = syncConfig.gistId || '';
+        document.getElementById('disconnectSyncBtn').style.display = syncConfig.token ? 'block' : 'none';
+        document.getElementById('syncModal').classList.add('open');
       }
 
       // Event Bindings
@@ -1731,7 +1953,7 @@
         if (!id) return;
         state.activities = state.activities.filter(a => a.id !== id);
         state.logs = state.logs.filter(l => l.activityId !== id);
-        saveState();
+        saveState(true);
         renderAll();
         document.getElementById('activityModal').classList.remove('open');
         showToast('Activity deleted');
@@ -1745,7 +1967,7 @@
           const value = parseFloat(quickBtn.dataset.val);
           const act = state.activities.find(a => a.id === activityId);
           state.logs.push({ id: uid(), activityId, value, timestamp: new Date().toISOString(), note: '' });
-          saveState();
+          saveState(true);
           renderAll();
           showToast(`+${formatValueWithUnit(value, act)} logged`);
           return;
@@ -1767,13 +1989,67 @@
       document.getElementById('closeLogModal').addEventListener('click', () => document.getElementById('logModal').classList.remove('open'));
       document.getElementById('saveLogBtn').addEventListener('click', saveCustomLog);
 
+      // Sync Modal Events
+      document.getElementById('syncStatusPill').addEventListener('click', () => {
+        if (syncConfig.token && syncConfig.gistId) {
+          pullFromGist(false);
+        } else {
+          openSyncModal();
+        }
+      });
+      document.getElementById('openSyncModalBtn').addEventListener('click', openSyncModal);
+      document.getElementById('closeSyncModal').addEventListener('click', () => document.getElementById('syncModal').classList.remove('open'));
+
+      document.getElementById('saveSyncBtn').addEventListener('click', async () => {
+        const token = document.getElementById('gistTokenInput').value.trim();
+        const gistId = document.getElementById('gistIdInput').value.trim();
+        if (!token) {
+          showToast('Please enter a GitHub token');
+          return;
+        }
+        syncConfig = { token, gistId };
+        saveSyncConfig();
+        updateSyncStatusUI();
+        document.getElementById('syncModal').classList.remove('open');
+
+        if (gistId) {
+          await pullFromGist(false);
+        } else {
+          await pushToGist(false);
+        }
+      });
+
+      document.getElementById('syncNowBtn').addEventListener('click', async () => {
+        const token = document.getElementById('gistTokenInput').value.trim();
+        const gistId = document.getElementById('gistIdInput').value.trim();
+        if (!token) {
+          showToast('Enter your GitHub token first');
+          return;
+        }
+        syncConfig = { token, gistId };
+        saveSyncConfig();
+        if (gistId) {
+          await pullFromGist(false);
+        } else {
+          await pushToGist(false);
+        }
+      });
+
+      document.getElementById('disconnectSyncBtn').addEventListener('click', () => {
+        syncConfig = { token: '', gistId: '' };
+        saveSyncConfig();
+        updateSyncStatusUI();
+        document.getElementById('syncModal').classList.remove('open');
+        showToast('Cloud sync disconnected');
+      });
+
       // Timeframe Segmented Control
       document.getElementById('timeframeControl').addEventListener('click', e => {
         const btn = e.target.closest('[data-tf]');
         if (!btn) return;
         state.timeframe = btn.dataset.tf;
         document.querySelectorAll('#timeframeControl .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
-        saveState();
+        saveState(false);
         renderTrends();
       });
 
@@ -1782,7 +2058,7 @@
         const pill = e.target.closest('[data-filter-act]');
         if (!pill) return;
         state.selectedActivityFilter = pill.dataset.filterAct;
-        saveState();
+        saveState(false);
         renderTrends();
       });
 
@@ -1791,7 +2067,7 @@
         const delBtn = e.target.closest('[data-del-log]');
         if (!delBtn) return;
         state.logs = state.logs.filter(l => l.id !== delBtn.dataset.delLog);
-        saveState();
+        saveState(true);
         renderAll();
         showToast('Entry removed');
       });
@@ -1807,7 +2083,7 @@
 
       document.getElementById('toggleThemeBtn').addEventListener('click', () => {
         state.darkMode = !state.darkMode;
-        saveState();
+        saveState(false);
         applyTheme();
       });
 
@@ -1833,7 +2109,7 @@
             const imported = JSON.parse(ev.target.result);
             if (Array.isArray(imported.activities) && Array.isArray(imported.logs)) {
               state = { ...state, ...imported };
-              saveState();
+              saveState(true);
               applyTheme();
               renderAll();
               showToast('Backup restored');
@@ -1870,10 +2146,12 @@
         showToast('CSV exported');
       });
 
-      document.getElementById('resetSampleBtn').addEventListener('click', () => {
-        seedInitialData();
+      document.getElementById('clearAllLogsBtn').addEventListener('click', () => {
+        if (!confirm('Clear all logged entries? Your activity cards will stay.')) return;
+        state.logs = [];
+        saveState(true);
         renderAll();
-        showToast('Sample data loaded');
+        showToast('All logs cleared');
       });
 
       // Close modals on backdrop click
@@ -1883,12 +2161,22 @@
         });
       });
 
+      // Pull latest from Gist when returning to Safari tab/app
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && syncConfig.token && syncConfig.gistId) {
+          pullFromGist(true);
+        }
+      });
+
       // Init
       loadState();
       document.querySelectorAll('#timeframeControl .seg-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.tf === state.timeframe);
       });
       renderAll();
+      if (syncConfig.token && syncConfig.gistId) {
+        pullFromGist(true);
+      }
     })();
   </script>
 </body>
