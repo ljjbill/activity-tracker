@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="light dark">
+  <title>Activity</title>
+  <meta name="description" content="Log anything you want to track. See trends by day, week, month, and year. Your data stays in this browser.">
+  <meta name="theme-color" content="#f2f2f7">
+  <meta name="application-name" content="Activity">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Activity">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <script>
+    (function () {
+      var mode = 'system';
+      try { mode = localStorage.getItem('activity-tracker.appearance') || 'system'; } catch (e) {}
+      var dark = false;
+      try {
+        dark = mode === 'dark' || (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      } catch (e2) {}
+      var root = document.documentElement;
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+      root.setAttribute('data-mode', mode === 'light' || mode === 'dark' ? mode : 'system');
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', dark ? '#000000' : '#f2f2f7');
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
+  <link rel="apple-touch-icon-precomposed" href="apple-touch-icon.png">
+</head>
+<body>
+  <div id="app"></div>
+  <div id="sheet-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+  <noscript>
+    <p class="noscript">Activity needs JavaScript to log entries. Nothing is uploaded — logs stay in this browser.</p>
+  </noscript>
+  <script src="app.js"></script>
+</body>
+</html>
